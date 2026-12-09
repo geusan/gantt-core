@@ -4,26 +4,35 @@ import { resolve, dirname, relative } from "node:path";
 import ts from "typescript";
 
 const root = resolve("src");
-const files = (await readdir(root)).filter((file) => file.endsWith(".ts"));
-for (const file of files) {
-  const path = resolve(root, file);
+async function walk(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const lists = await Promise.all(entries.map((entry) => entry.isDirectory() ? walk(resolve(directory, entry.name)) : [resolve(directory, entry.name)]));
+  return lists.flat().filter((path) => /\.tsx?$/.test(path));
+}
+const files = await walk(root);
+for (const path of files) {
+  const file = relative(root, path);
+  const reactLayer = file.startsWith("react/");
   const source = ts.createSourceFile(path, await readFile(path, "utf8"), ts.ScriptTarget.Latest, true);
   function visit(node) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       const specifier = node.moduleSpecifier;
       assert(ts.isStringLiteral(specifier), `${file}: static module path required`);
-      assert(specifier.text.startsWith("./") || specifier.text.startsWith("../"), `${file}: external dependency ${specifier.text}`);
-      const target = relative(root, resolve(dirname(path), specifier.text));
-      assert(!target.startsWith(".."), `${file}: import leaves core source`);
+      if (specifier.text.startsWith("./") || specifier.text.startsWith("../")) {
+        const target = relative(root, resolve(dirname(path), specifier.text));
+        assert(!target.startsWith(".."), `${file}: import leaves library source`);
+        assert(reactLayer || !target.startsWith("react/"), `${file}: core must not depend on React layer`);
+      } else {
+        assert(reactLayer && ["react", "react/jsx-runtime"].includes(specifier.text), `${file}: external dependency ${specifier.text}`);
+      }
     }
-    if (ts.isCallExpression(node)) {
-      assert(node.expression.kind !== ts.SyntaxKind.ImportKeyword, `${file}: dynamic imports are not part of the core`);
-    }
+    if (ts.isCallExpression(node)) assert(node.expression.kind !== ts.SyntaxKind.ImportKeyword, `${file}: dynamic imports are not part of this library`);
     if (ts.isIdentifier(node)) {
-      assert(!["require", "process", "fetch", "window", "document", "localStorage"].includes(node.text), `${file}: forbidden platform dependency ${node.text}`);
+      const forbidden = reactLayer ? ["require", "process", "fetch", "localStorage", "sessionStorage"] : ["require", "process", "fetch", "window", "document", "localStorage", "sessionStorage"];
+      assert(!forbidden.includes(node.text), `${file}: forbidden platform dependency ${node.text}`);
     }
     ts.forEachChild(node, visit);
   }
   visit(source);
 }
-console.log(`Core boundary check passed for ${files.length} source files.`);
+console.log(`Library boundary check passed for ${files.length} source files.`);

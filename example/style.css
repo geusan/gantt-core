@@ -1,0 +1,15 @@
+body { margin: 0; color: #202938; background: #f7f8fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.5; }
+main { max-width: 1260px; margin: 0 auto; padding: 36px 28px 64px; }
+h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.02em; }
+h2 { font-size: 18px; margin: 36px 0 12px; }
+header p { color: #556174; max-width: 78ch; margin: 0 0 24px; }
+.example-options { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.example-options label { display: flex; align-items: center; gap: 6px; }
+.example-options input { accent-color: #2857c8; }
+.example-options button { font: inherit; background: #fff; color: #202938; border: 1px solid #c4cbd6; border-radius: 4px; padding: 6px 10px; }
+.example-details { padding-top: 12px; font-size: 13px; }
+.example-details p { margin: 5px 0; overflow-wrap: anywhere; }
+.example-details output { font-variant-numeric: tabular-nums; }
+.example-details summary { cursor: pointer; margin-top: 12px; }
+.example-theme { --gc-accent: #7a382f; --gc-task-background: #7a382f; --gc-focus: #5e201c; --gc-today-background: #fff0eb; --gc-background: #fffdf9; }
+@media (max-width: 600px) { main { padding: 20px 12px 40px; } h1 { font-size: 24px; } .example-options { gap: 10px 16px; } }

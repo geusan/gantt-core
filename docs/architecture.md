@@ -51,6 +51,6 @@ The user approved default UI with style and content customization. Keep a single
 - `<Gantt>`: default React renderer of the same hook. Props add locale, labels, today, loading, emptyState, renderRow, renderTask, className/style. Fixed native controls and accessible names remain outside customizable content.
 - Row labels and calendar headers remain sticky inside an internally scrollable viewport. Month/day headers, weekends, today, progress, deadline markers, and dependency connectors communicate timeline meaning.
 - Pointer move and start/end resize; keyboard arrows move dates, with resize handles accepting arrows. Read-only or disabled tasks emit no date-change events. No callback means no edit capability.
-- Every user-facing string is overridable through labels or locale. React entry keeps `use client`; core import never loads React or CSS.
+- Every user-facing string is overridable through labels or locale. React entry keeps `use client`; core import never loads React or CSS. Gesture preview preserves original track order to retain pointer capture while tasks overlap; accepted data restacks after commit.
 
 No WBS links, identities, task states, server, Next.js modules, global reset CSS, or remote service are included. Publication remains a later explicit action.

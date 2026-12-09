@@ -2,23 +2,58 @@
   "name": "@gantt-core/core",
   "version": "0.0.0",
   "private": true,
-  "description": "Framework-independent calendar and geometry calculations for Gantt charts",
+  "description": "Gantt calendar core, headless React interaction, and customizable React UI",
   "type": "module",
-  "files": ["dist", "README.md"],
+  "files": [
+    "dist",
+    "README.md",
+    "docs"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./styles.css": "./dist/react/styles.css"
   },
   "types": "./dist/index.d.ts",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json && node scripts/copy-css.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p example/tsconfig.json --noEmit",
     "lint": "node scripts/check-boundaries.mjs",
     "test": "npm run build && node --test test/*.test.mjs",
     "test:package": "npm run build && node scripts/check-package.mjs",
     "test:parity": "npm run build && node scripts/verify-wbs-parity.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "dev": "vite example --host 127.0.0.1 --port 5179",
+    "build:example": "vite build example",
+    "test:e2e": "playwright test"
   },
-  "devDependencies": { "typescript": "5.9.3" },
-  "engines": { "node": ">=22" }
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "vite": "8.4.2",
+    "@playwright/test": "1.65.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
 }
