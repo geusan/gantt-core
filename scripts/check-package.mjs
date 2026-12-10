@@ -26,6 +26,7 @@ scale.dates.push(parseDate('2026-12-08'));
   execFileSync(process.execPath, ["consumer.mjs"], { cwd: directory, stdio: "inherit" });
   execFileSync(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "consumer.mts"], { cwd: directory, stdio: "inherit" });
   await assert.rejects(access(join(directory, "node_modules/react")));
+  await assert.rejects(access(join(directory, "node_modules/react-dom")));
   execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "react@19.3.1", "react-dom@19.3.1", "@types/react@19.3.3", "@types/react-dom@19.3.0"], { cwd: directory, stdio: "pipe" });
   const reactConsumer = `
 import { createElement } from 'react';
@@ -37,7 +38,12 @@ const html = renderToString(createElement(Gantt, props));
 if (!html.includes('Packed task') || typeof useGantt !== 'function') throw new Error('Packed React render failed');
 `;
   await writeFile(join(directory, "react-consumer.mjs"), reactConsumer);
-  await writeFile(join(directory, "react-consumer.mts"), reactConsumer);
+  await writeFile(join(directory, "react-consumer.mts"), reactConsumer + `
+import type { GanttContextMenuItem, GanttContextMenuTarget, GanttTaskChange, UseGanttOptions } from '@gantt-core/core/react';
+const items: GanttContextMenuItem[] = [{ id: 'inspect', label: 'Inspect', onSelect: (target: GanttContextMenuTarget) => { target.row.id; target.date; } }];
+const configurable: UseGanttOptions = { ...props, allowRowMove: true, autoScroll: false, canMoveTaskToRow: (_task, row) => row.id === 'r', getContextMenuItems: () => items, onTaskChange: (change: GanttTaskChange) => { change.previous.rowId; change.next.rowId; } };
+renderToString(createElement(Gantt, configurable));
+`);
   execFileSync(process.execPath, ["react-consumer.mjs"], { cwd: directory, stdio: "inherit" });
   execFileSync(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "react-consumer.mts"], { cwd: directory, stdio: "inherit" });
   const installed = join(directory, "node_modules/@gantt-core/core");

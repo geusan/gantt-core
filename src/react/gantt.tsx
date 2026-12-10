@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { calendarHeaderSpans, type TimelineAnchor, type CalendarDate } from "../index.js";
 import { taskHeight, trackHeight } from "./layout.js";
+import { ContextMenu } from "./context-menu.js";
 import { useGantt } from "./use-gantt.js";
 import { defaultGanttLabels, type GanttLabels, type GanttRow, type GanttTask, type UseGanttOptions } from "./types.js";
 
@@ -23,6 +24,7 @@ export function Gantt(props: GanttProps) {
   const labels = { ...defaultGanttLabels, ...props.labels };
   const gantt = useGantt({ ...props, readOnly: loading || Boolean(props.readOnly) });
   const { scale, rowLayouts, taskLayouts, totalHeight } = gantt;
+  const rootRef = useRef<HTMLElement>(null);
   const id = useId();
   const hintId = `${id}-hint`;
   const arrowId = `${id}-arrow`;
@@ -53,7 +55,7 @@ export function Gantt(props: GanttProps) {
   }
 
   return (
-    <section className={`gc-gantt ${className}`} style={chartStyle} aria-label={labels.chart} aria-busy={loading}>
+    <section ref={rootRef} className={`gc-gantt ${className}`} style={chartStyle} aria-label={labels.chart} aria-busy={loading}>
       <div className="gc-toolbar">
         <span className="gc-range">{dateFormat.format(asDate(view.start))} – {dateFormat.format(asDate(view.end))}</span>
         {onViewChange && <div className="gc-controls">
@@ -66,8 +68,8 @@ export function Gantt(props: GanttProps) {
       <div className="gc-status" role="status" aria-live="polite">{loading ? labels.loading : !scale.dates.length ? labels.emptyDates : empty ? props.emptyState ?? labels.empty : null}</div>
       <div className="gc-viewport" ref={gantt.viewportRef} tabIndex={0} aria-label={labels.chart}>
         <div className="gc-grid">
-          <div className="gc-header">
-            <div className="gc-corner">{labels.rowHeader}</div>
+          <div className="gc-header" ref={gantt.headerRef}>
+            <div className="gc-corner" ref={gantt.labelRef}>{labels.rowHeader}</div>
             <div className="gc-months">{months.map((month) => <div key={month.key} style={{ width: month.days * scale.dayWidth }} title={monthFormat.format(asDate(month.from))}>{monthFormat.format(asDate(month.from))}</div>)}</div>
             <div className="gc-days">{scale.dates.map((date) => <div key={date} className="gc-day" style={{ width: scale.dayWidth }} data-weekend={weekends.has(asDate(date).getUTCDay()) || undefined} data-today={date === today || undefined} title={dateFormat.format(asDate(date))}>
               <time dateTime={date} aria-current={date === today ? "date" : undefined}>{Number(date.slice(8))}</time>
@@ -76,9 +78,9 @@ export function Gantt(props: GanttProps) {
           </div>
           <div className="gc-body">
             <div className="gc-columns" aria-hidden="true">{scale.dates.map((date) => <div key={date} style={{ width: scale.dayWidth }} data-weekend={weekends.has(asDate(date).getUTCDay()) || undefined} data-today={date === today || undefined} />)}</div>
-            {rowLayouts.map(({ row, height, tasks: layouts }) => <div key={row.id} className="gc-row" style={{ height }} data-row-id={row.id}>
+            {rowLayouts.map(({ row, height, tasks: layouts }) => <div key={row.id} className="gc-row" style={{ height }} data-row-id={row.id} data-drop-target={gantt.dropRowId === row.id && gantt.draggingTaskId !== null || undefined}>
               <div className="gc-row-label" title={row.label}>{renderRow ? renderRow(row) : row.label}</div>
-              <div className="gc-track">
+              <div className="gc-track" {...gantt.getRowProps(row.id)} aria-label={row.label}>
                 {layouts.map(({ task, left, width, lane }) => <div key={task.id} className="gc-task-wrap" data-task-id={task.id} data-selected={props.selectedTaskId === task.id || undefined} data-dragging={gantt.draggingTaskId === task.id || undefined} style={{ left, width, top: lane * trackHeight + 6, height: taskHeight }}>
                   <button {...gantt.getTaskProps(task.id)} className="gc-task" aria-label={labels.task(task)} aria-describedby={hintId} data-editable={gantt.editable(task) || undefined} style={task.color ? { backgroundColor: task.color } : undefined} title={labels.task(task)}>
                     {task.progress !== undefined && <span className="gc-progress" aria-hidden="true" style={{ width: `${task.progress * 100}%` }} />}
@@ -110,6 +112,7 @@ export function Gantt(props: GanttProps) {
           </div>
         </div>
       </div>
+      {gantt.contextMenu && <ContextMenu themeRef={rootRef} menu={gantt.contextMenu} menuRef={gantt.menuRef} label={labels.contextMenu} className={className} close={gantt.closeContextMenu} select={gantt.selectContextMenuItem} />}
       {dependencies.length > 0 && <ul className="gc-sr-only">{dependencies.map((link) => {
         const from = tasks.find((task) => task.id === link.from);
         const to = tasks.find((task) => task.id === link.to);

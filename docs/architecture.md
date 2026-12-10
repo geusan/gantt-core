@@ -45,8 +45,8 @@ The user approved default UI with style and content customization. Keep a single
 - `GanttTask`: readonly id, rowId, label, CalendarDate start/end (inclusive), optional progress (0..1), color, deadline, disabled. Task intervals are calendar days. Overlapping tasks stack within a resource row.
 - `GanttDependency`: readonly from/to task IDs; finish-to-start display connectors only, no automatic rescheduling.
 - `GanttView`: readonly start/end, dayWidth, optional hideWeekends/weekendDays.
-- `UseGanttOptions`: rows, tasks, view, optional dependencies, selectedTaskId, onSelectTask, onTaskChange, onViewChange, readOnly. Task/view/selection data are controlled by the consumer. Only an active gesture preview belongs to the hook.
-- `GanttTaskChange`: taskId, previous {start,end}, next {start,end}, action (move/resize-start/resize-end), source (pointer/keyboard). No persistence or optimistic data store inside the library.
+- `UseGanttOptions`: rows, tasks, view, optional dependencies, selectedTaskId, onSelectTask, onTaskChange, onViewChange, readOnly. Task/view/selection data are controlled by the consumer. An active gesture preview and context-menu state belong to the hook.
+- `GanttTaskChange`: taskId, previous {start,end,rowId}, next {start,end,rowId}, action (move/resize-start/resize-end), source (pointer/keyboard). No persistence or optimistic data store inside the library.
 - `useGantt`: returns scale/layout and interaction bindings used by the default renderer, available to custom renderers. Drag is modeled as idle or active with one owner; Escape/pointer cancellation discards preview. Dragging includes scroll movement and commits at release, never on every pointer move.
 - `<Gantt>`: default React renderer of the same hook. Props add locale, labels, today, loading, emptyState, renderRow, renderTask, className/style. Fixed native controls and accessible names remain outside customizable content.
 - Row labels and calendar headers remain sticky inside an internally scrollable viewport. Month/day headers, weekends, today, progress, deadline markers, and dependency connectors communicate timeline meaning.
@@ -54,3 +54,13 @@ The user approved default UI with style and content customization. Keep a single
 - Every user-facing string is overridable through labels or locale. React entry keeps `use client`; core import never loads React or CSS. Gesture preview preserves original track order to retain pointer capture while tasks overlap; accepted data restacks after commit.
 
 No WBS links, identities, task states, server, Next.js modules, global reset CSS, or remote service are included. Publication remains a later explicit action.
+
+## Generic interaction extension
+
+The December 11 update reuses the existing controlled interaction path for optional row relocation, context commands and viewport edge scrolling. Copying WBS placement menus and scheduler dependencies was rejected. The default renderer and headless consumers share explicit track and sticky-overlay refs.
+
+Row movement defaults off. Its guard receives generic task/row data, and the change event contains rowId and dates. A captured task remains in the source row during preview; only accepted data relocates its DOM node. Keyboard relocation restores focus after acceptance.
+
+Context menu actions are supplied by the host. The hook owns target data and dismissal; the default renderer supplies an accessible, clamped portal. ReactDOM is an optional peer alongside React so root core consumers still have no runtime dependencies.
+
+Auto-scroll runs only for an active gesture in the registered viewport. It uses actual scroll travel for date mapping and does not alter document scrolling or schedule policy. Core date calculations are unchanged.

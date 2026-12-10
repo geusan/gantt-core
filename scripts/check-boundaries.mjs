@@ -23,7 +23,7 @@ for (const path of files) {
         assert(!target.startsWith(".."), `${file}: import leaves library source`);
         assert(reactLayer || !target.startsWith("react/"), `${file}: core must not depend on React layer`);
       } else {
-        assert(reactLayer && ["react", "react/jsx-runtime"].includes(specifier.text), `${file}: external dependency ${specifier.text}`);
+        assert(reactLayer && ["react", "react-dom", "react/jsx-runtime"].includes(specifier.text), `${file}: external dependency ${specifier.text}`);
       }
     }
     if (ts.isCallExpression(node)) assert(node.expression.kind !== ts.SyntaxKind.ImportKeyword, `${file}: dynamic imports are not part of this library`);

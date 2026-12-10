@@ -80,3 +80,9 @@
   .gc-toolbar { padding: 12px; }
   .gc-row-label, .gc-corner { padding-left: 12px; padding-right: 8px; }
 }
+
+.gc-row[data-drop-target] .gc-track { background: color-mix(in srgb, var(--gc-accent) 12%, transparent); outline: 1px solid var(--gc-accent); outline-offset: -1px; }
+.gc-track:focus-visible { outline: 2px solid var(--gc-focus); outline-offset: -2px; }
+.gc-context-menu { box-sizing: border-box; position: fixed; z-index: 10000; padding: 4px; min-width: 180px; max-width: calc(100vw - 12px); max-height: calc(100vh - 12px); overflow: auto; border-radius: 6px; }
+.gc-context-menu button { display: block; width: 100%; min-height: 34px; padding: 7px 12px; border: 0; border-radius: 3px; background: transparent; color: var(--gc-foreground); text-align: left; white-space: normal; }
+.gc-context-menu button:hover:not(:disabled), .gc-context-menu button:focus-visible { background: var(--gc-today-background); outline: 2px solid var(--gc-focus); outline-offset: -2px; }
