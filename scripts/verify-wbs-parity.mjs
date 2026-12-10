@@ -40,15 +40,22 @@ return calendarHeaderSpans;
 })()`);
 
 const taskBar = declaration(timelineSource, "TaskBar");
-const segmentStart = taskBar.indexOf("const segments:");
-const segmentEnd = taskBar.indexOf("const href =");
-assert(segmentStart >= 0 && segmentEnd > segmentStart, "Original TaskBar structure changed; update the parity probe.");
+const taskBarFile = ts.createSourceFile("task-bar.tsx", taskBar, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const taskBarFunction = taskBarFile.statements.find(ts.isFunctionDeclaration);
+assert(taskBarFunction?.body, "Original TaskBar must have a function body.");
+const declarations = taskBarFunction.body.statements.filter(ts.isVariableStatement);
+const segmentDeclaration = declarations.find((statement) => statement.declarationList.declarations.some((item) => item.name.getText(taskBarFile) === "segments"));
+const segmentLoop = taskBarFunction.body.statements.find((statement) => ts.isForOfStatement(statement) && statement.expression.getText(taskBarFile) === "bar.days");
+assert(segmentDeclaration && segmentLoop, "Original TaskBar segment calculation changed; update the parity probe.");
 const oldSegments = evaluate(`(() => {
 ${declaration(timelineSource, "barInset")}
 return (days, dates, dayWidth) => {
   const bar = { days };
   const columnByDate = new Map(dates.map((date, index) => [date, index]));
-  ${taskBar.slice(segmentStart, segmentEnd)}
+  ${segmentDeclaration.getText(taskBarFile)}
+  ${segmentLoop.getText(taskBarFile)}
+  if (!segments.length) return null;
+  const inset = barInset(dayWidth);
   return { segments, inset };
 };
 })()`);
